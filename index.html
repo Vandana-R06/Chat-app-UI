@@ -1,0 +1,317 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Chat App</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif;}
+
+body{
+  height:100vh;
+  display:flex;
+  background:linear-gradient(135deg,#4facfe,#00f2fe);
+}
+
+.app{display:flex;width:100%;}
+
+.sidebar{
+  width:30%;
+  background:rgba(0,0,0,0.2);
+  color:white;
+  padding:15px;
+  overflow-y:auto;
+}
+
+.user{
+  padding:10px;
+  cursor:pointer;
+  border-radius:10px;
+}
+.user:hover{background:rgba(255,255,255,0.2);}
+
+.chat{
+  width:70%;
+  display:flex;
+  flex-direction:column;
+}
+
+.header{
+  padding:15px;
+  background:#222;
+  color:white;
+}
+
+#status{font-size:12px;opacity:0.7;}
+
+.messages{
+  flex:1;
+  padding:15px;
+  overflow-y:auto;
+}
+
+.msg{
+  max-width:60%;
+  padding:10px;
+  margin:8px 0;
+  border-radius:10px;
+}
+
+.sent{background:#007bff;color:white;margin-left:auto;}
+.recv{background:white;}
+
+.time{font-size:10px;text-align:right;opacity:0.6;}
+
+.input{
+  display:flex;
+  padding:10px;
+  background:#eee;
+}
+
+input{
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:20px;
+}
+
+button{
+  margin-left:5px;
+  padding:10px;
+  border:none;
+  border-radius:50%;
+  cursor:pointer;
+}
+
+.emoji-box{
+  position:absolute;
+  bottom:70px;
+  background:white;
+  padding:10px;
+  display:none;
+}
+
+.emoji-box span{cursor:pointer;font-size:18px;margin:5px;}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .chat{width:100%;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<div class="sidebar" id="users"></div>
+
+<div class="chat">
+  <div class="header">
+    <div id="name">Select Chat</div>
+    <div id="status">🟢 Online</div>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="emoji-box" id="emojiBox">
+    <span>😀</span><span>😂</span><span>😍</span>
+    <span>🔥</span><span>👍</span>
+  </div>
+
+  <div class="input">
+    <button onclick="toggleEmoji()">😊</button>
+    <button onclick="startVoice()">🎤</button>
+    <input id="input" placeholder="Type message...">
+    <button onclick="send()">➤</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+
+/* 🔥 MORE USERS ADDED */
+const users = [
+  "Alice","Bob","Charlie","David","Emma",
+  "Sophia","Liam","Noah","Ava","Mia",
+  "Ethan","Olivia","Lucas","Amelia","James"
+];
+
+let current=null;
+
+const usersDiv=document.getElementById("users");
+const msgDiv=document.getElementById("messages");
+const input=document.getElementById("input");
+
+/* Load users */
+users.forEach(u=>{
+  let d=document.createElement("div");
+  d.className="user";
+  d.innerText=u;
+  d.onclick=()=>selectUser(u);
+  usersDiv.appendChild(d);
+});
+
+/* Select */
+function selectUser(u){
+  current=u;
+  document.getElementById("name").innerText=u;
+  load();
+}
+
+/* Load messages */
+function load(){
+  msgDiv.innerHTML="";
+  let msgs=JSON.parse(localStorage.getItem(current))||[];
+  msgs.forEach(m=>addMsg(m.text,m.type,m.time));
+}
+
+/* Add message */
+function addMsg(text,type,time){
+  let d=document.createElement("div");
+  d.className="msg "+type;
+  d.innerHTML=text+`<div class="time">${time}</div>`;
+  msgDiv.appendChild(d);
+  msgDiv.scrollTop=msgDiv.scrollHeight;
+}
+
+/* Time */
+function time(){
+  let d=new Date();
+  return d.getHours()+":"+String(d.getMinutes()).padStart(2,'0');
+}
+
+/* Send */
+function send(){
+  if(!current)return alert("Select chat");
+  let text=input.value.trim();
+  if(!text)return;
+
+  let t=time();
+  addMsg(text,"sent",t);
+
+  let msgs=JSON.parse(localStorage.getItem(current))||[];
+  msgs.push({text,type:"sent",time:t});
+  localStorage.setItem(current,JSON.stringify(msgs));
+
+  input.value="";
+  reply(text);
+}
+
+/* Reply */
+function reply(userText){
+  showTyping();
+
+  setTimeout(()=>{
+    removeTyping();
+
+    let r=gen(userText);
+    let t=time();
+
+    addMsg(r,"recv",t);
+
+    let msgs=JSON.parse(localStorage.getItem(current));
+    msgs.push({text:r,type:"recv",time:t});
+    localStorage.setItem(current,JSON.stringify(msgs));
+
+    speak(r);
+    notify(r);
+
+  },1000+Math.random()*1500);
+}
+
+/* Typing */
+function showTyping(){
+  let d=document.createElement("div");
+  d.id="typing";
+  d.innerText="Typing...";
+  msgDiv.appendChild(d);
+}
+function removeTyping(){
+  let t=document.getElementById("typing");
+  if(t)t.remove();
+}
+
+/* 🔥 SMART REPLY UPDATED */
+function gen(text){
+  text=text.toLowerCase();
+
+  if(text.includes("age") || text.includes("old")){
+    return "I am 19 😊";
+  }
+
+  if(text.includes("hi") || text.includes("hello")){
+    return "Hey! 😊";
+  }
+
+  if(text.includes("how are you")){
+    return "I'm doing great! What about you?";
+  }
+
+  if(text.includes("?")){
+    return "That's interesting 🤔";
+  }
+
+  const arr=[
+    "Tell me more!",
+    "That makes sense 👍",
+    "Interesting 👀",
+    "Nice one 😄",
+    "Haha 😂",
+    "Sounds good!"
+  ];
+
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* Voice input */
+const rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+rec.onresult=e=>{
+  input.value+=e.results[0][0].transcript;
+};
+function startVoice(){rec.start();}
+
+/* Voice output */
+function speak(text){
+  let s=new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(s);
+}
+
+/* Notifications */
+if(Notification.permission!=="granted"){
+  Notification.requestPermission();
+}
+function notify(msg){
+  if(Notification.permission==="granted"){
+    new Notification("New Message",{body:msg});
+  }
+}
+
+/* Emoji */
+function toggleEmoji(){
+  let box=document.getElementById("emojiBox");
+  box.style.display=box.style.display==="block"?"none":"block";
+}
+document.getElementById("emojiBox").onclick=e=>{
+  if(e.target.tagName==="SPAN"){
+    input.value+=e.target.innerText;
+  }
+};
+
+/* Status */
+setInterval(()=>{
+  let s=document.getElementById("status");
+  s.innerText=Math.random()>0.5?"🟢 Online":"⚫ Offline";
+},4000);
+
+/* Enter */
+input.addEventListener("keypress",e=>{
+  if(e.key==="Enter")send();
+});
+
+</script>
+
+</body>
+</html>
